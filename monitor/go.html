@@ -44,8 +44,18 @@ document.getElementById('web').href=web;
 if(cm){document.querySelector('h1').textContent='💬 فتح تعليقات الصفحة';document.getElementById('hint').textContent='يفتح تبويب التعليقات بصندوق الصفحة (يشمل تعليقات الإعلانات): دوري على التعليق باسم الزبون أو كلامه.';
   if(okOrig){const a=document.getElementById('orig');a.href=orig;a.style.display='block';}}
 document.getElementById('app').href=android?intent:web;
+// iPhone: the Business Suite app ignores the inbox path of a universal link (opens the page's home or the messages tab, not
+// the comments) — so on iPhone a comment opens the post/comment itself (Facebook / Instagram app, straight to it); every comment
+// the monitor sends comes from the page's published posts. Business Suite stays as the 2nd button, with where to tap.
+const iosCm=ios&&cm&&okOrig;
+if(iosCm){const o=document.getElementById('orig'),a=document.getElementById('app'),box=o.parentNode;
+  o.textContent=ig?'افتح البوست بتطبيق انستكرام':'افتح البوست بتطبيق فيسبوك';o.className='btn';box.insertBefore(o,a);
+  a.className='btn alt';document.getElementById('msg').textContent=ig?'جارٍ فتح البوست بتطبيق انستكرام…':'جارٍ فتح البوست بتطبيق فيسبوك…';
+  document.getElementById('hint').textContent='يفتح البوست نفسه وتعليقاته: ردّي على التعليق من هناك. إذا ما فتح، اضغطي «افتح بتطبيق Business Suite» وبعدين أيقونة الرسائل ← تبويب «التعليقات».';}
+else if(ios){document.getElementById('hint').textContent+=cm?' بالآيفون: إذا فتح التطبيق على الصفحة الرئيسية اضغطي أيقونة الرسائل ← تبويب «التعليقات».':' بالآيفون: إذا فتح التطبيق على الصفحة الرئيسية اضغطي أيقونة الرسائل بالأسفل.';}
 if(!page){document.getElementById('msg').textContent='الرابط ناقص.';}
 else if(android){location.href=intent;}
+else if(iosCm){location.href=orig;}
 else if(ios){location.href=web;}
 else{document.getElementById('msg').textContent='على الحاسبة افتح الرابط بالمتصفح.';location.href=web;}
 </script>
