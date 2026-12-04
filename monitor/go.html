@@ -50,6 +50,10 @@ if(ios){document.getElementById('hint').textContent+=cm?' بالآيفون: إذ
 if(!page){document.getElementById('msg').textContent='الرابط ناقص.';}
 else if(android){location.href=intent;}
 else if(ios){location.href=web;}
+// Computer: the comment's own facebook.com link opens the post with that comment straight away (how links worked before
+// they were wrapped in this page) — so on the computer a comment goes there, the inbox stays as a button.
+else if(cm&&okOrig){const o=document.getElementById('orig');o.textContent='افتح التعليق نفسه';o.className='btn';o.parentNode.insertBefore(o,document.getElementById('app'));
+  document.getElementById('app').className='btn alt';document.getElementById('msg').textContent='جارٍ فتح التعليق…';document.getElementById('hint').textContent='يفتح البوست على التعليق نفسه: ردّي عليه من هناك.';location.href=orig;}
 else{document.getElementById('msg').textContent='على الحاسبة افتح الرابط بالمتصفح.';location.href=web;}
 </script>
 </body>
