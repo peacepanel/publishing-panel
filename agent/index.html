@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>متابعة الرد الآلي — Peace Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#14243a;--mut:#66758a;--line:#e3e8ef;--brand:#1f3a5f;--ok:#1a8a5a;--okbg:#e8f6ee;--warn:#c0392b;--warnbg:#fdecea;--amb:#b26a00;--ambbg:#fff4e0;--chip:#eef2f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}
+header{background:linear-gradient(135deg,#1f3a5f,#2d5a8e);color:#fff;padding:16px 16px 12px}
+header h1{margin:0 0 4px;font-size:19px}
+header p{margin:0;opacity:.85;font-size:13px;line-height:1.7}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 0;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:99px;padding:7px 13px;font:inherit;font-size:13.5px;cursor:pointer}
+.tab.on{background:#fff;color:var(--brand);font-weight:700}
+.tab b{background:var(--warn);color:#fff;border-radius:99px;padding:0 7px;font-size:12px;margin-inline-start:4px}
+.wrap{max-width:760px;margin:0 auto;padding:12px 14px 110px}
+.box{background:var(--card);border-radius:14px;padding:13px;margin-bottom:10px;box-shadow:0 1px 2px rgba(20,36,58,.06)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.nm{font-weight:700;font-size:15px}
+.mut{color:var(--mut);font-size:12.5px}
+.pill{display:inline-block;font-size:12px;border-radius:7px;padding:2px 8px;font-weight:600}
+.p-wait{background:var(--warnbg);color:var(--warn)}.p-claim{background:var(--ambbg);color:var(--amb)}.p-ok{background:var(--okbg);color:var(--ok)}.p-gray{background:var(--chip);color:var(--mut)}
+.q{background:#f7f9fc;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:14px;line-height:1.8;white-space:pre-wrap}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.btn{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 13px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink);text-decoration:none;display:inline-block}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+textarea,input,select{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:9px;font:inherit;font-size:14px;background:#fff}
+textarea{min-height:64px}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}
+.chip{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.bub{max-width:88%;border-radius:12px;padding:8px 11px;margin:6px 0;font-size:14px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+.bub.c{background:#fff;border:1px solid var(--line);margin-inline-end:auto}
+.bub.a{background:#e7f0fb;margin-inline-start:auto}
+.bub .mut{display:block;font-size:11px;margin-top:2px}
+.note{border-inline-start:4px solid var(--line);padding:6px 10px;margin:8px 0}
+.note.as{border-color:#2d5a8e;background:#f2f7fd}
+.empty{text-align:center;color:var(--mut);padding:26px 10px;font-size:14px}
+.msg{text-align:center;padding:40px 16px;font-size:16px;line-height:2}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.kv{background:#f7f9fc;border-radius:10px;padding:9px}
+.kv b{display:block;font-size:20px;color:var(--brand)}
+.refresh{position:fixed;bottom:16px;inset-inline-start:16px;border:0;background:var(--brand);color:#fff;border-radius:99px;padding:11px 16px;font:inherit;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="h">متابعة الرد الآلي</h1>
+  <p id="hp">جاري التحميل…</p>
+  <div class="tabs" id="tabs"></div>
+</header>
+<div class="wrap" id="app"></div>
+<button class="refresh" id="rf" onclick="load()" style="display:none">⟳ تحديث</button>
+<script>
+const SB='https://lxikqgjfjnfkhvuckihx.supabase.co', KEY='sb_publishable_9AKXuA_fvfQroYZDRDpRfQ_bYXfrxoT';
+const key=new URLSearchParams(location.search).get('k')||'';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function rpc(fn,args){const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});return r.json();}
+const when=t=>t?new Date(t).toLocaleString('ar-IQ',{timeZone:'Asia/Baghdad',day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'}):'';
+const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'هسه':m<60?`قبل ${m} دقيقة`:m<1440?`قبل ${Math.floor(m/60)} ساعة`:`قبل ${Math.floor(m/1440)} يوم`;};
+let D=null, tab='h', pageF='الكل', openConv=null;
+function stop(m){$('hp').textContent='';$('app').innerHTML=`<div class="msg">${esc(m)}</div>`;}
+
+async function load(){
+  if(!key) return stop('الرابط ناقص. افتحي الرابط مثل ما وصلج بالواتساب.');
+  try{D=await rpc('agent_board_open',{p_key:key});}catch(e){return stop('ما كدرت أفتح الصفحة. تأكدي من النت وجربي مرة ثانية.');}
+  if(!D||!D.ok) return stop((D&&D.error)||'الرابط غير صالح');
+  $('h').textContent='هلا '+D.me+' 🌹';
+  $('hp').textContent='متابعة الرد الآلي على صفحات التجربة: '+D.pages.map(p=>p.name).join('، ')+' • آخر تحديث '+when(new Date());
+  $('rf').style.display='block';
+  render();
+}
+const waiting=()=>D.handovers.filter(h=>!h.handled_at&&!h.answered_at);
+function setTab(t){tab=t;openConv=null;render();scrollTo(0,0);}
+function render(){
+  const w=waiting().length;
+  const T=[['h','المحوّلة',w],['o','التثبيتات',0],['c','المحادثات',0],['n','الملاحظات',0],['s','الحالة',0]];
+  $('tabs').innerHTML=T.map(([k,l,n])=>`<button class="tab ${tab===k?'on':''}" onclick="setTab('${k}')">${l}${n?`<b>${n}</b>`:''}</button>`).join('');
+  $('app').innerHTML=({h:vH,o:vO,c:vC,n:vN,s:vS})[tab]();
+}
+function pageChips(list){
+  const names=['الكل',...D.pages.map(p=>p.name)];
+  return `<div class="chips">${names.map(n=>`<button class="chip ${pageF===n?'on':''}" onclick="pageF='${esc(n)}';render()">${esc(n)}</button>`).join('')}</div>`;
+}
+const byPage=a=>pageF==='الكل'?a:a.filter(x=>x.page===pageF);
+
+function vH(){
+  const L=byPage(D.handovers);
+  let h=`<div class="box mut" style="line-height:1.9">هنا المحادثات اللي الوكيل حوّلها لإنسان. اضغطي «أنا أرد» حتى البنات يعرفن إنج ماسكتها، وبعد ما تجاوبين الزبونة اضغطي «تم» واكتبي شنو صار (مثلاً: الوكيل غلط بالسعر، أو الزبونة تريد قطعة شحن). ملاحظاتج نستعملها لتطوير الوكيل.</div>`+pageChips();
+  if(!L.length) return h+'<div class="empty">ماكو محادثات محوّلة خلال آخر 7 أيام 👌</div>';
+  const order=x=>x.handled_at||x.answered_at?2:x.claimed_by?1:0;
+  L.sort((a,b)=>order(a)-order(b)||new Date(b.at)-new Date(a.at));
+  return h+L.map(x=>{
+    const st=x.handled_at?`<span class="pill p-ok">تم — ${esc(x.handled_by)}</span>`:x.answered_at?`<span class="pill p-ok">انرد عليها من الصفحة</span>`:x.claimed_by?`<span class="pill p-claim">ترد عليها ${esc(x.claimed_by)}</span>`:`<span class="pill p-wait">تنتظر ${ago(x.at)}</span>`;
+    const act=x.handled_at?`<button class="btn" onclick="act('reopen','${x.id}')">إعادة فتح</button>`:
+      `${x.claimed_by?`<button class="btn" onclick="act('unclaim','${x.id}')">إلغاء الإمساك</button>`:`<button class="btn pri" onclick="act('claim','${x.id}')">أنا أرد</button>`}
+       <button class="btn ok" onclick="done('${x.id}')">تم ✓</button>`;
+    return `<div class="box"><div class="row"><span class="nm">${esc(x.customer||'زبونة')}</span>${st}</div>
+      <div class="mut">${esc(x.page)} • ${when(x.at)}</div>
+      <div class="q"><b>سألت:</b> ${esc(x.asked||'-')}</div>
+      ${x.agent_text?`<div class="q" style="background:#eef4fb"><b>الوكيل كال:</b> ${esc(x.agent_text)}</div>`:''}
+      ${x.note?`<div class="q" style="background:var(--okbg)"><b>ملاحظة:</b> ${esc(x.note)}</div>`:''}
+      <div class="btns"><a class="btn" href="${esc(x.link)}" target="_blank">فتح المحادثة ↗</a>${act}</div></div>`;
+  }).join('');
+}
+function vO(){
+  const L=byPage(D.orders);
+  const S={sent:['p-ok','انرسل للكروب'],held:['p-wait','محجوز للمراجعة'],draft:['p-gray','ملخص قبل الموافقة'],error:['p-wait','خطأ بالإرسال']};
+  let h=`<div class="box mut" style="line-height:1.9">تثبيتات الوكيل خلال آخر 7 أيام. «محجوز» يعني النظام شك بشي (سعر، مخزون، توصيل) وما دزه للكروب، وانرسل للأستاذ حيدر يقرر.</div>`+pageChips();
+  if(!L.length) return h+'<div class="empty">ماكو تثبيتات بعد</div>';
+  return h+L.map(o=>{const p=o.parsed||{},s=S[o.status]||['p-gray',o.status];
+    return `<div class="box"><div class="row"><span class="nm">${esc(o.customer||p.name||'')}</span><span class="pill ${s[0]}">${s[1]}</span></div>
+    <div class="mut">${esc(o.page)} • ${when(o.at)}</div>
+    <div class="q">${esc([p.gov,p.address].filter(Boolean).join(' - '))}
+${(p.items||[]).map(i=>`🔹 ${i.seq} | ${i.size} | ${i.price}`).join('\n')}
+${p.grand?`💰 الكلي مع التوصيل: ${p.grand}`:''}</div>
+    ${o.note?`<div class="mut">${esc(o.note)}</div>`:''}</div>`;}).join('');
+}
+function vC(){
+  if(openConv){const c=D.convs.find(x=>x.conv_id===openConv); if(c) return convView(c);}
+  const L=byPage(D.convs);
+  let h=`<div class="box mut" style="line-height:1.9">محادثات آخر 3 أيام كما وصلت. إذا شفتي رد غلط من الوكيل اضغطي على المحادثة واكتبي ملاحظة تحتها.</div>`+pageChips();
+  if(!L.length) return h+'<div class="empty">ماكو محادثات خلال آخر 3 أيام</div>';
+  return h+L.map(c=>{const last=(c.msgs||[]).slice(-1)[0]||{};
+    return `<div class="box" style="cursor:pointer" onclick="openConv='${c.conv_id}';render();scrollTo(0,0)"><div class="row"><span class="nm">${esc(c.customer||'زبونة')}</span><span class="mut">${ago(c.last)}</span></div>
+    <div class="mut">${esc(c.page)} • ${c.n} رسالة</div><div class="q">${last.me?'الوكيل: ':''}${esc(last.t||(last.media?'📷 صورة':''))}</div></div>`;}).join('');
+}
+function convView(c){
+  const notes=D.notes.filter(n=>n.conv_id===c.conv_id);
+  return `<div class="box"><div class="row"><button class="btn" onclick="openConv=null;render()">→ رجوع</button><span class="nm">${esc(c.customer||'زبونة')}</span></div><div class="mut" style="margin-top:6px">${esc(c.page)}</div></div>
+  <div class="box">${(c.msgs||[]).map(m=>`<div class="bub ${m.me?'a':'c'}">${esc(m.t||(m.media?'📷 صورة / ملف':''))}<span class="mut">${m.me?'الصفحة':'الزبونة'} • ${when(m.at)}</span></div>`).join('')}</div>
+  ${notes.map(noteHtml).join('')}
+  <div class="box"><textarea id="cn" placeholder="ملاحظة على هالمحادثة (مثلاً: الوكيل غلط بالسعر، الصحيح 27 ألف)"></textarea>
+  <div class="btns"><button class="btn pri" onclick="note('${c.conv_id}','${c.page_id}','cn')">إرسال الملاحظة</button></div></div>`;
+}
+const noteHtml=n=>`<div class="note ${n.assistant?'as':''}"><div class="row"><b>${esc(n.assistant?'مساعد الأستاذ حيدر':n.author)}</b><span class="mut">${when(n.at)}</span></div>
+  ${n.page?`<div class="mut">${esc(n.page)}${n.conv_id?' • على محادثة':''}</div>`:''}<div style="white-space:pre-wrap;line-height:1.8">${esc(n.text)}</div></div>`;
+function vN(){
+  const L=D.notes.slice().reverse();
+  return `<div class="box mut" style="line-height:1.9">هنا نتواصل: اكتبي أي ملاحظة أو مشكلة بالوكيل أو سؤال. مساعد الأستاذ حيدر يقرأها ويرد هنا بعد كل مراجعة، والأستاذ حيدر يشوف كلشي.</div>
+  <div class="box"><select id="np"><option value="">كل الصفحات</option>${D.pages.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
+  <textarea id="nt" style="margin-top:8px" placeholder="اكتبي ملاحظتج…"></textarea>
+  <div class="btns"><button class="btn pri" onclick="note('',$('np').value,'nt')">إرسال</button></div></div>`+
+  (L.length?L.map(noteHtml).join(''):'<div class="empty">ماكو ملاحظات بعد</div>');
+}
+function vS(){
+  const w=waiting().length, s=D.orders.filter(o=>o.status==='sent').length, hd=D.orders.filter(o=>o.status==='held').length;
+  return `<div class="box"><div class="stat">
+   <div class="kv"><b>${w}</b>محادثة تنتظر رد</div><div class="kv"><b>${s}</b>تثبيت انرسل (7 أيام)</div>
+   <div class="kv"><b>${hd}</b>تثبيت محجوز للمراجعة</div><div class="kv"><b>${D.convs.length}</b>محادثة (3 أيام)</div></div></div>`+
+  D.pages.map(p=>`<div class="box"><div class="row"><span class="nm">${esc(p.name)}</span><span class="pill ${p.last_result&&p.last_result.startsWith('خطأ')?'p-wait':'p-ok'}">${p.last_scan_at?'آخر فحص '+ago(p.last_scan_at):'ما انفحصت بعد'}</span></div>
+   <div class="mut" style="margin-top:4px">${esc(p.last_result||'')}</div><div class="mut">التجربة من ${when(p.started_at)}</div></div>`).join('');
+}
+async function act(a,id,text){const r=await rpc('agent_board_act',{p_key:key,p_action:a,p_id:id,p_text:text||null});if(!r.ok)alert(r.error||'صار خطأ');await load();}
+function done(id){const t=prompt('شنو صار ويا الزبونة؟ (اختياري — مثلاً: ثبتت، أو الوكيل غلط بالسعر)')??null;if(t===null)return;act('done',id,t);}
+async function note(conv,page,box){const t=$(box).value.trim();if(!t)return;const r=await rpc('agent_board_act',{p_key:key,p_action:'note',p_id:conv,p_text:t,p_page:page||null});if(!r.ok)return alert(r.error||'صار خطأ');await load();}
+load();
+</script>
+</body>
+</html>
