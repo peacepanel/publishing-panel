@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>متابعة الرد الآلي — Peace Panel</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -45,6 +46,7 @@ textarea{min-height:64px}
 .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .kv{background:#f7f9fc;border-radius:10px;padding:9px}
 .kv b{display:block;font-size:20px;color:var(--brand)}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:#fff;color:#1f1f1f;border:1px solid #dadce0;border-radius:12px;padding:12px;font:inherit;font-weight:600;font-size:15px;cursor:pointer}
 .refresh{position:fixed;bottom:16px;inset-inline-start:16px;border:0;background:var(--brand);color:#fff;border-radius:99px;padding:11px 16px;font:inherit;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.2);cursor:pointer}
 </style>
 </head>
@@ -58,19 +60,28 @@ textarea{min-height:64px}
 <button class="refresh" id="rf" onclick="load()" style="display:none">⟳ تحديث</button>
 <script>
 const SB='https://lxikqgjfjnfkhvuckihx.supabase.co', KEY='sb_publishable_9AKXuA_fvfQroYZDRDpRfQ_bYXfrxoT';
-const key=new URLSearchParams(location.search).get('k')||'';
+const sb=supabase.createClient(SB,KEY);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-async function rpc(fn,args){const r=await fetch(`${SB}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});return r.json();}
+async function rpc(fn,args){const{data,error}=await sb.rpc(fn,args||{});if(error)return{ok:false,error:error.message};return data;}
+const GSVG='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.2 5.6c4.2-3.9 7.1-9.6 7.1-16.9z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2 1.4-4.7 2.3-8.7 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
+function loginBox(msg){$('hp').textContent='الدخول بالإيميل المسجّل عندنا';$('tabs').innerHTML='';$('rf').style.display='none';
+  $('app').innerHTML=`<div class="box" style="max-width:420px;margin:30px auto;text-align:center;line-height:1.9"><div class="nm" style="margin-bottom:10px">تسجيل الدخول</div>
+  <button class="gbtn" onclick="gLogin()">${GSVG} الدخول بحساب Google</button>
+  <div class="mut" style="margin-top:10px">ادخلي بنفس الإيميل المسجّل باسمج عندنا. تسجلين مرة وحدة بس وبعدها تفتح الصفحة مباشرة.</div>
+  ${msg?`<div class="q" style="background:var(--warnbg);color:var(--warn);margin-top:12px">${esc(msg)}</div><button class="btn" onclick="logout()">دخول بإيميل ثاني</button>`:''}</div>`;}
+async function gLogin(){const{error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}});if(error)loginBox('خطأ: '+error.message);}
+async function logout(){await sb.auth.signOut();loginBox();}
 const when=t=>t?new Date(t).toLocaleString('ar-IQ',{timeZone:'Asia/Baghdad',day:'numeric',month:'numeric',hour:'numeric',minute:'2-digit'}):'';
 const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'هسه':m<60?`قبل ${m} دقيقة`:m<1440?`قبل ${Math.floor(m/60)} ساعة`:`قبل ${Math.floor(m/1440)} يوم`;};
 let D=null, tab='h', pageF='الكل', openConv=null;
 function stop(m){$('hp').textContent='';$('app').innerHTML=`<div class="msg">${esc(m)}</div>`;}
 
 async function load(){
-  if(!key) return stop('الرابط ناقص. افتحي الرابط مثل ما وصلج بالواتساب.');
-  try{D=await rpc('agent_board_open',{p_key:key});}catch(e){return stop('ما كدرت أفتح الصفحة. تأكدي من النت وجربي مرة ثانية.');}
-  if(!D||!D.ok) return stop((D&&D.error)||'الرابط غير صالح');
+  const{data:{session}}=await sb.auth.getSession();
+  if(!session) return loginBox();
+  try{D=await rpc('agent_board_open');}catch(e){return stop('ما كدرت أفتح الصفحة. تأكدي من النت وجربي مرة ثانية.');}
+  if(!D||!D.ok) return loginBox((D&&D.error)||'ما عندج صلاحية');
   $('h').textContent='هلا '+D.me+' 🌹';
   $('hp').textContent='متابعة الرد الآلي على صفحات التجربة: '+D.pages.map(p=>p.name).join('، ')+' • آخر تحديث '+when(new Date());
   $('rf').style.display='block';
@@ -157,9 +168,10 @@ function vS(){
   D.pages.map(p=>`<div class="box"><div class="row"><span class="nm">${esc(p.name)}</span><span class="pill ${p.last_result&&p.last_result.startsWith('خطأ')?'p-wait':'p-ok'}">${p.last_scan_at?'آخر فحص '+ago(p.last_scan_at):'ما انفحصت بعد'}</span></div>
    <div class="mut" style="margin-top:4px">${esc(p.last_result||'')}</div><div class="mut">التجربة من ${when(p.started_at)}</div></div>`).join('');
 }
-async function act(a,id,text){const r=await rpc('agent_board_act',{p_key:key,p_action:a,p_id:id,p_text:text||null});if(!r.ok)alert(r.error||'صار خطأ');await load();}
+async function act(a,id,text){const r=await rpc('agent_board_act',{p_action:a,p_id:id,p_text:text||null});if(!r.ok)alert(r.error||'صار خطأ');await load();}
 function done(id){const t=prompt('شنو صار ويا الزبونة؟ (اختياري — مثلاً: ثبتت، أو الوكيل غلط بالسعر)')??null;if(t===null)return;act('done',id,t);}
-async function note(conv,page,box){const t=$(box).value.trim();if(!t)return;const r=await rpc('agent_board_act',{p_key:key,p_action:'note',p_id:conv,p_text:t,p_page:page||null});if(!r.ok)return alert(r.error||'صار خطأ');await load();}
+async function note(conv,page,box){const t=$(box).value.trim();if(!t)return;const r=await rpc('agent_board_act',{p_action:'note',p_id:conv,p_text:t,p_page:page||null});if(!r.ok)return alert(r.error||'صار خطأ');await load();}
+sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_IN'&&!D)load();});
 load();
 </script>
 </body>
